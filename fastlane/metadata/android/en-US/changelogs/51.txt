@@ -1,0 +1,2 @@
+Logging of API errors
+Improved handling of animation
