@@ -90,10 +90,12 @@ public class RainViewerActivity extends AppCompatActivity {
     private double initialZoom = 9d;
     private SharedPreferences sharedPreferences;
     private Button donateLibreWXR;
+    private RequestQueue requestQueue;
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (requestQueue != null) requestQueue.cancelAll(this);
         if (scheduledExecutorService!=null && !scheduledExecutorService.isShutdown()) scheduledExecutorService.shutdownNow();
     }
 
@@ -211,11 +213,12 @@ public class RainViewerActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        RequestQueue queue = Volley.newRequestQueue(this);
+        if (requestQueue == null) requestQueue = Volley.newRequestQueue(this);
 
         String url = "https://api.librewxr.net/public/weather-maps.json";
         JsonObjectRequest request = new JsonObjectRequest(Request.Method.GET, url, null,
                 response -> {
+                    if (isFinishing() || isDestroyed()) return;
                     // Parse the JSON response
                     try {
                         if (response != null && response.has("host")) host = response.getString("host");
@@ -247,7 +250,8 @@ public class RainViewerActivity extends AppCompatActivity {
                     // Handle the error
                 });
 
-        queue.add(request);
+        request.setTag(this);
+        requestQueue.add(request);
 
     }
     public void playStop(){
@@ -362,6 +366,7 @@ public class RainViewerActivity extends AppCompatActivity {
     }
 
     private void replaceLayer(MapView map, TilesOverlay newRadarOverlay, TilesOverlay newInfraredOverlay, IGeoPoint center, double zoom) {
+        if (isFinishing() || isDestroyed() || map == null || !map.isAttachedToWindow()) return;
         map.getOverlays().clear();
         if (newInfraredOverlay!= null) map.getOverlays().add(newInfraredOverlay);
         map.getOverlays().add(newRadarOverlay);
