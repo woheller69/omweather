@@ -91,11 +91,12 @@ public class RainViewerActivity extends AppCompatActivity {
     private SharedPreferences sharedPreferences;
     private Button donateLibreWXR;
     private RequestQueue requestQueue;
+    private static final String REQUEST_TAG = "LibreWxrRequest";
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (requestQueue != null) requestQueue.cancelAll(this);
+        if (requestQueue != null) requestQueue.cancelAll(REQUEST_TAG);
         if (scheduledExecutorService!=null && !scheduledExecutorService.isShutdown()) scheduledExecutorService.shutdownNow();
     }
 
@@ -213,7 +214,7 @@ public class RainViewerActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        if (requestQueue == null) requestQueue = Volley.newRequestQueue(this);
+        if (requestQueue == null) requestQueue = Volley.newRequestQueue(getApplicationContext());
 
         String url = "https://api.librewxr.net/public/weather-maps.json";
         JsonObjectRequest request = new JsonObjectRequest(Request.Method.GET, url, null,
@@ -250,12 +251,12 @@ public class RainViewerActivity extends AppCompatActivity {
                     // Handle the error
                 });
 
-        request.setTag(this);
+        request.setTag(REQUEST_TAG);
         requestQueue.add(request);
 
     }
     public void playStop(){
-
+        if (radarFrames == null) return;
         if (scheduledExecutorService == null || scheduledExecutorService.isShutdown()) {
 
         Handler handler = new Handler(Looper.getMainLooper());
